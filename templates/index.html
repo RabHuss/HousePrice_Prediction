@@ -1,0 +1,284 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeValue | House Price Predictor</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header class="topbar">
+    <a class="brand" href="/">
+        <span class="brand-mark">H</span>
+        <span>Home<span class="brand-accent">Value</span></span>
+    </a>
+    <span class="topbar-note">Three-model prediction system</span>
+</header>
+
+<main class="page-shell">
+
+    <section class="hero">
+        <div>
+            <p class="eyebrow">PROPERTY INTELLIGENCE</p>
+            <h1>Understand the value of your next property.</h1>
+            <p class="hero-description">
+                Enter property details to estimate its market price,
+                price per square foot and affordability category.
+            </p>
+        </div>
+        <div class="hero-stat">
+            <span class="stat-number">03</span>
+            <span>Machine learning models</span>
+        </div>
+    </section>
+
+    {% if error %}
+    <div class="alert alert-error">
+        <strong>Unable to predict</strong>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    {% if result %}
+    <section class="results-section">
+
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">YOUR PROPERTY REPORT</p>
+                <h2>Prediction Results</h2>
+            </div>
+            <a href="#property-form">Edit details ↓</a>
+        </div>
+
+        <div class="result-grid">
+
+            <article class="result-card result-primary">
+                <span class="result-label">Estimated Total Price</span>
+                <p class="result-value">
+                    ₹{{ "{:,.0f}".format(result.total_price) }}
+                </p>
+                <p class="result-footnote">Random Forest Regressor</p>
+            </article>
+
+            <article class="result-card">
+                <span class="result-label">Price per Square Foot</span>
+                <p class="result-value">
+                    ₹{{ "{:,.2f}".format(result.price_per_sqft) }}
+                </p>
+                <p class="result-footnote">Linear Regression</p>
+            </article>
+
+            <article class="result-card">
+                <span class="result-label">Affordability Category</span>
+                <p class="result-value">
+                    {{ result.classification }}
+                </p>
+                <p class="result-footnote">Logistic Regression</p>
+            </article>
+
+        </div>
+
+        <p class="result-disclaimer">
+            These are machine learning estimates, not guaranteed
+            property market values.
+        </p>
+
+    </section>
+    {% endif %}
+
+    <section class="form-section" id="property-form">
+
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">PROPERTY DETAILS</p>
+                <h2>Tell us about the property</h2>
+                <p class="section-description">
+                    Complete the form below to generate predictions.
+                </p>
+            </div>
+        </div>
+
+        <form method="POST" action="/" class="property-form">
+
+            <div class="form-block">
+                <h3>01. Size and Layout</h3>
+
+                <div class="form-grid">
+
+                    <label class="field">
+                        <span>Bedrooms (BHK)</span>
+                        <input type="number" name="bhk"
+                               min="1" required
+                               value="{{ submitted.get('bhk', '3') }}">
+                    </label>
+
+                    <label class="field">
+                        <span>Carpet Area (sq ft)</span>
+                        <input type="number" name="carpet_area"
+                               min="1" step="0.1" required
+                               value="{{ submitted.get('carpet_area', '750') }}">
+                    </label>
+
+                    <label class="field">
+                        <span>Bathrooms</span>
+                        <input type="number" name="bathroom"
+                               min="0" required
+                               value="{{ submitted.get('bathroom', '2') }}">
+                    </label>
+
+                    <label class="field">
+                        <span>Balconies</span>
+                        <input type="number" name="balcony"
+                               min="0" required
+                               value="{{ submitted.get('balcony', '1') }}">
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="form-block">
+                <h3>02. Building Floor</h3>
+
+                <div class="form-grid">
+
+                    <label class="field">
+                        <span>Property Floor</span>
+                        <input type="number" name="floor_level"
+                               required
+                               value="{{ submitted.get('floor_level', '2') }}">
+                    </label>
+
+                    <label class="field">
+                        <span>Total Building Floors</span>
+                        <input type="number" name="total_floors"
+                               value="{{ submitted.get('total_floors', '5') }}">
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="form-block">
+                <h3>03. Property Characteristics</h3>
+
+                <div class="form-grid">
+
+                    <label class="field">
+                        <span>Transaction Type</span>
+                        <select name="transaction">
+                            {% for item in category_options.Transaction %}
+                            <option value="{{ item }}"
+                            {% if submitted.get('transaction', category_defaults.Transaction) == item %}selected{% endif %}>
+                                {{ item }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Furnishing</span>
+                        <select name="furnishing">
+                            {% for item in category_options.Furnishing %}
+                            <option value="{{ item }}"
+                            {% if submitted.get('furnishing', category_defaults.Furnishing) == item %}selected{% endif %}>
+                                {{ item }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Ownership</span>
+                        <select name="ownership">
+                            {% for item in category_options.Ownership %}
+                            <option value="{{ item }}"
+                            {% if submitted.get('ownership', category_defaults.Ownership) == item %}selected{% endif %}>
+                                {{ item }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Overlooking</span>
+                        <input type="text" name="overlooking"
+                               list="overlooking-options"
+                               value="{{ submitted.get('overlooking', category_defaults.overlooking) }}">
+
+                        <datalist id="overlooking-options">
+                            {% for item in category_options.overlooking %}
+                            <option value="{{ item }}">
+                            {% endfor %}
+                        </datalist>
+                    </label>
+
+                    <label class="field">
+                        <span>Car Parking</span>
+                        <input type="text" name="car_parking"
+                               list="parking-options"
+                               value="{{ submitted.get('car_parking', category_defaults['Car Parking']) }}">
+
+                        <datalist id="parking-options">
+                            {% for item in parking_suggestions %}
+                            <option value="{{ item }}">
+                            {% endfor %}
+                        </datalist>
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="model-note">
+                <p>
+                    <strong>Model compatibility:</strong>
+                    Logistic Regression and Random Forest use
+                    the original 268-feature structure.
+                    Linear Regression uses Carpet Area and BHK.
+                </p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="submit-button">
+                    Predict Property Value →
+                </button>
+            </div>
+
+        </form>
+    </section>
+
+    <section class="model-explainer">
+        <p class="eyebrow">THREE MODELS · THREE OUTPUTS</p>
+
+        <div class="model-explainer-grid">
+
+            <div>
+                <h3>01. Logistic Regression</h3>
+                <p>Classifies properties as Affordable or Expensive.</p>
+            </div>
+
+            <div>
+                <h3>02. Random Forest</h3>
+                <p>Predicts the total property price.</p>
+            </div>
+
+            <div>
+                <h3>03. Linear Regression</h3>
+                <p>Predicts price per square foot.</p>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <span>HomeValue | House Price Prediction</span>
+    <span>Machine Learning Project</span>
+</footer>
+
+</body>
+</html>
